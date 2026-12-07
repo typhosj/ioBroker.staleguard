@@ -149,7 +149,7 @@ is disabled, its channel is removed.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.0 (2026-12-07)
 * (typhosj) A watched state without a value, for example one that expired, now counts as silent after its deadline; "missing" only means the watched object was deleted
 * (typhosj) Watches that showed "missing" while their object exists turn silent one deadline after the update and send a notification once; this is intended
 * (typhosj) The restart setting warns that a restart affects the whole instance, e.g. every script of `javascript.0`
