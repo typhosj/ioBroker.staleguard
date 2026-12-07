@@ -148,10 +148,10 @@ is disabled, its channel is removed.
 <!--
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
-* (typhosj) A watched state without a value, for example one that expired, now counts as silent after its deadline; "missing" only means the watched object was deleted
-* (typhosj) Watches that showed "missing" while their object exists turn silent one deadline after the update and send a notification once; this is intended
 -->
 ### **WORK IN PROGRESS**
+* (typhosj) A watched state without a value, for example one that expired, now counts as silent after its deadline; "missing" only means the watched object was deleted
+* (typhosj) Watches that showed "missing" while their object exists turn silent one deadline after the update and send a notification once; this is intended
 * (typhosj) The restart setting warns that a restart affects the whole instance, e.g. every script of `javascript.0`
 * (typhosj) README: set the deadline of a schedule-mode adapter well above its schedule interval
 
