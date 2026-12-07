@@ -54,6 +54,8 @@ class Staleguard extends utils.Adapter {
     private customs = new Map<string, string>();
     /** Watches whose deadline or mode changed since their last check. */
     private retuned = new Set<string>();
+    /** Watched objects that were deleted; only these are `missing`. */
+    private deleted = new Set<string>();
     private notes: Note[] = [];
     private cycleTimer: ioBroker.Timeout | undefined;
     private reloadTimer: ioBroker.Timeout | undefined;
@@ -150,6 +152,7 @@ class Staleguard extends utils.Adapter {
                 this.runtime.delete(id);
                 this.written.delete(id);
                 this.retuned.delete(id);
+                this.deleted.delete(id);
             }
         }
         for (const watch of watches) {
@@ -195,6 +198,11 @@ class Staleguard extends utils.Adapter {
 
     private async addWatch(watch: Watch): Promise<void> {
         const source = await this.getForeignObjectAsync(watch.id);
+        if (source) {
+            this.deleted.delete(watch.id);
+        } else {
+            this.deleted.add(watch.id);
+        }
         const name = displayName(source?.common?.name, this.lang, watch.id);
         await this.ensureObjects(watch, name);
         const base = `watches.${watch.sid}`;
@@ -283,7 +291,10 @@ class Staleguard extends utils.Adapter {
         const settingsChanged = this.retuned.delete(watch.id);
         // A watch that was stale before a restart is judged by its raw timestamp, or the grace
         // would report a false recovery on the first cycle.
-        const status = statusOf(watch, observed, now, before.status === 'stale' ? 0 : this.startTime);
+        const graceStart = before.status === 'stale' ? 0 : this.startTime;
+        // A state without a value is judged by the last sign seen in this run.
+        const seen = observed ?? before.lastSeen;
+        const status = statusOf(watch, seen, now, graceStart, !this.deleted.has(watch.id));
         const owner = watch.owner;
         const instanceEnabled =
             owner !== null && restartPossible(watch, before, status) ? await this.instanceEnabled(owner) : false;
@@ -298,6 +309,7 @@ class Staleguard extends utils.Adapter {
             lockMs: this.lockMs,
             lang: this.lang,
             settingsChanged,
+            graceStart,
         });
         this.runtime.set(watch.id, rt);
         for (const note of notes) {
@@ -404,8 +416,12 @@ class Staleguard extends utils.Adapter {
         }
         // A deleted object keeps its watch, which then reports `missing`.
         if (!obj) {
+            if (this.watches.has(id)) {
+                this.deleted.add(id);
+            }
             return;
         }
+        this.deleted.delete(id);
         if (id === 'system.config') {
             this.lang = pickLang((obj.common as { language?: unknown } | undefined)?.language);
             return;

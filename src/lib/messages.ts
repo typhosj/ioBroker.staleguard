@@ -110,9 +110,7 @@ export function recoveredText(lang: Lang, name: string, id: string): string {
  * @param id state id
  */
 export function missingText(lang: Lang, id: string): string {
-    return lang === 'de'
-        ? `Der überwachte State ${id} existiert nicht oder hat keinen gültigen Wert.`
-        : `The watched state ${id} does not exist or has no valid value.`;
+    return lang === 'de' ? `Der überwachte State ${id} existiert nicht.` : `The watched state ${id} does not exist.`;
 }
 
 /**

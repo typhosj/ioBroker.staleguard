@@ -16,7 +16,7 @@ const watch: Watch = {
 };
 
 function runtime(status: Status, overrides: Partial<WatchRuntime> = {}): WatchRuntime {
-    return { name: 'Count', status, since: T0 - 60 * MINUTE, restart: emptyRestart(), ...overrides };
+    return { name: 'Count', status, since: T0 - 60 * MINUTE, restart: emptyRestart(), lastSeen: null, ...overrides };
 }
 
 function input(overrides: Partial<StepInput> = {}): StepInput {
@@ -31,6 +31,7 @@ function input(overrides: Partial<StepInput> = {}): StepInput {
         lockMs: 60 * MINUTE,
         lang: 'en',
         settingsChanged: false,
+        graceStart: T0 - 60 * MINUTE,
         ...overrides,
     };
 }
@@ -62,7 +63,7 @@ describe('transition', () => {
         expect(recovered).to.include({ text: "'Count' (ical.0.data.count) sendet wieder." });
         expect(recovered).to.include({ log: "'Count' (ical.0.data.count) is sending again." });
         const missing = step(input({ status: 'missing', observed: null, lang: 'de' })).notes[0];
-        expect(missing.log).to.equal('The watched state ical.0.data.count does not exist or has no valid value.');
+        expect(missing.log).to.equal('The watched state ical.0.data.count does not exist.');
         const exhausted = step(
             input({
                 rt: runtime('stale', { restart: { attempts: 2, lastRestartAt: T0 - 30 * MINUTE, gaveUp: false } }),
@@ -127,6 +128,34 @@ describe('transition', () => {
         expect(result.rt).to.include({ status: 'ok', since: T0 });
     });
 
+    describe('state without a value', () => {
+        it('counts the silence from the deadline start when no sign of life is known', () => {
+            const result = step(input({ status: 'stale', observed: null, graceStart: T0 - 31 * MINUTE }));
+            expect(result.notes[0].log).to.equal(
+                "No sign of life from 'Count' (ical.0.data.count) for 31 min. Restarting instance ical.0.",
+            );
+            expect(result.restart).to.equal('ical.0');
+        });
+
+        it('remembers the last sign of life and uses it once the value is gone', () => {
+            const seen = { ts: T0 - 45 * MINUTE, lc: T0 - 50 * MINUTE };
+            const first = step(input({ observed: seen, now: T0 - 40 * MINUTE }));
+            expect(first.rt.lastSeen).to.deep.equal(seen);
+
+            const gone = step(input({ rt: first.rt, status: 'stale', observed: null }));
+            expect(gone.rt.lastSeen).to.deep.equal(seen);
+            expect(gone.notes[0].log).to.contain('for 45 min');
+        });
+
+        it('reports missing → stale as silent, e.g. an object recreated without a value', () => {
+            const result = step(
+                input({ rt: runtime('missing'), status: 'stale', observed: null, graceStart: T0 - 31 * MINUTE }),
+            );
+            expect(result.notes.map(note => note.category)).to.deep.equal(['stale']);
+            expect(result.rt).to.include({ status: 'stale', since: T0 });
+        });
+    });
+
     for (const from of ['ok', 'stale'] as const) {
         it(`reports ${from} → missing as a watch problem`, () => {
             const result = step(input({ rt: runtime(from), status: 'missing', observed: null }));
@@ -157,6 +186,7 @@ describe('transition', () => {
                 status: 'ok',
                 since: T0,
                 restart: emptyRestart(),
+                lastSeen: null,
             });
         });
 

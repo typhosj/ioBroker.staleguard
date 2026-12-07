@@ -52,7 +52,7 @@ async function prepare(harness, ids, timeoutMin) {
 tests.integration(path.join(__dirname, '..'), {
     defineAdditionalTests({ suite }) {
         suite('watches states from their custom settings', getHarness => {
-            it('reports ok and missing, recreates a deleted watch channel, and writes a dump', async function () {
+            it('treats a state without a value as ok within the deadline, a deleted object as missing, recreates a deleted watch channel, and writes a dump', async function () {
                 this.timeout(90_000);
                 const harness = getHarness();
                 await prepare(harness, ['0_userdata.0.sgLive', '0_userdata.0.sgEmpty'], 60);
@@ -64,8 +64,13 @@ tests.integration(path.join(__dirname, '..'), {
                 const get = async id => (await call(harness.states.getState.bind(harness.states), id))?.val;
                 const status = 'staleguard.0.watches.0_userdata__0__sgLive.status';
                 expect(await get(status)).to.equal('ok');
-                expect(await get('staleguard.0.watches.0_userdata__0__sgEmpty.status')).to.equal('missing');
+                const empty = 'staleguard.0.watches.0_userdata__0__sgEmpty.status';
+                expect(await get(empty)).to.equal('ok');
                 expect(await get('staleguard.0.summary.watched')).to.equal(2);
+
+                // Only a deleted object is missing.
+                await call(harness.objects.delObject.bind(harness.objects), '0_userdata.0.sgEmpty');
+                await waitFor(get.bind(null, empty), 'missing', 20_000);
 
                 // Someone deletes the channel of a watch: it comes back with its states.
                 const delObject = harness.objects.delObject.bind(harness.objects);
@@ -99,7 +104,8 @@ tests.integration(path.join(__dirname, '..'), {
                 const old = 'staleguard.0.watches.0_userdata__0__sgOld';
                 const restoredId = '0_userdata.0.sgRestored';
                 const restored = 'staleguard.0.watches.0_userdata__0__sgRestored';
-                await prepare(harness, [oldId, restoredId], 1);
+                const noValue = 'staleguard.0.watches.0_userdata__0__sgNoValue';
+                await prepare(harness, [oldId, restoredId, '0_userdata.0.sgNoValue'], 1);
                 const setState = harness.states.setState.bind(harness.states);
                 const hourAgo = Date.now() - 3_600_000;
                 await call(setState, oldId, { val: 1, ack: true, ts: hourAgo, lc: hourAgo });
@@ -113,19 +119,22 @@ tests.integration(path.join(__dirname, '..'), {
 
                 // A restored stale watch is judged by its raw timestamp, not turned ok by the start grace.
                 await waitFor(get.bind(null, `${old}.status`), 'ok', 10_000);
+                expect(await get(`${noValue}.status`)).to.equal('ok');
                 expect(await get(`${restored}.status`)).to.equal('stale');
                 expect(await get(`${restored}.since`)).to.equal(hourAgo);
 
                 // The start grace gives the other old state one full deadline first.
                 await waitFor(get.bind(null, `${old}.status`), 'stale', 90_000);
                 expect(await get(`${old}.stale`)).to.equal(true);
+                // A state that never had a value is as silent as an old one, from the same start.
+                await waitFor(get.bind(null, `${noValue}.status`), 'stale', 15_000);
                 // The summary is written after the watch states of the same cycle.
-                await waitFor(get.bind(null, 'staleguard.0.summary.stale'), 2, 5_000);
+                await waitFor(get.bind(null, 'staleguard.0.summary.stale'), 3, 5_000);
 
                 await call(setState, restoredId, { val: 2, ack: true });
                 await waitFor(get.bind(null, `${restored}.status`), 'ok', 20_000);
                 expect(await get(`${restored}.stale`)).to.equal(false);
-                await waitFor(get.bind(null, 'staleguard.0.summary.stale'), 1, 5_000);
+                await waitFor(get.bind(null, 'staleguard.0.summary.stale'), 2, 5_000);
             });
         });
     },

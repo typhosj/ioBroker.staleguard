@@ -34,30 +34,42 @@ export function lastSign(watch: Pick<Watch, 'mode'>, observed: Observed): number
 }
 
 /**
+ * The last sign of life, or null when none is known (no state, or a timestamp that is not a
+ * finite number).
+ *
+ * @param watch the watch, only its mode is read
+ * @param observed timestamps of the watched state, or null
+ */
+export function knownSign(watch: Pick<Watch, 'mode'>, observed: Observed | null): number | null {
+    const sign = observed ? lastSign(watch, observed) : Number.NaN;
+    return Number.isFinite(sign) ? sign : null;
+}
+
+/**
  * Status of one watch. The deadline runs from the later of the last sign of life and
  * `graceStart`, so states that were old before Staleguard started get the full deadline first.
- * Pass 0 as `graceStart` to evaluate the raw timestamp.
+ * Without a known sign (a value that expired, a state never written) it runs from `graceStart`
+ * alone. Pass 0 as `graceStart` to evaluate the raw timestamp. Only a deleted object is `missing`.
  *
  * Known limit: a timestamp in the future (clock moved back) keeps the watch `ok` until the clock
  * catches up.
  *
  * @param watch mode and deadline
- * @param observed timestamps of the watched state, null when it has no state
+ * @param observed timestamps of the watched state, or the last ones seen in this run; null when none
  * @param now current time in ms
  * @param graceStart start of the grace period in ms, or 0
+ * @param exists false once the watched object was deleted
  */
 export function statusOf(
     watch: Pick<Watch, 'mode' | 'timeoutMs'>,
     observed: Observed | null,
     now: number,
     graceStart: number,
+    exists: boolean,
 ): Status {
-    if (!observed) {
+    if (!exists) {
         return 'missing';
     }
-    const sign = lastSign(watch, observed);
-    if (!Number.isFinite(sign)) {
-        return 'missing';
-    }
-    return now - Math.max(sign, graceStart) > watch.timeoutMs ? 'stale' : 'ok';
+    const sign = knownSign(watch, observed);
+    return now - Math.max(sign ?? graceStart, graceStart) > watch.timeoutMs ? 'stale' : 'ok';
 }

@@ -1,6 +1,6 @@
 /** What one check does with one watch: status change, notifications, restart. Pure; time is passed in. */
 
-import { lastSign, type Observed, type Status } from './evaluate';
+import { knownSign, type Observed, type Status } from './evaluate';
 import { exhaustedText, missingText, recoveredText, staleText, type Lang } from './messages';
 import { afterExhausted, afterRestart, decideRestart, emptyRestart, type RestartRuntime } from './restart';
 import type { Watch } from './watchlist';
@@ -37,6 +37,8 @@ export interface WatchRuntime {
     since: number;
     /** Restart bookkeeping of the current outage. */
     restart: RestartRuntime;
+    /** Timestamps of the watched state when it last had one in this run, or null. */
+    lastSeen: Observed | null;
 }
 
 /** Everything one step depends on. */
@@ -47,7 +49,7 @@ export interface StepInput {
     rt: WatchRuntime;
     /** Status evaluated in this check. */
     status: Status;
-    /** Timestamps of the watched state, null when it has no state. */
+    /** Timestamps of the watched state, null when it has no state now. */
     observed: Observed | null;
     /** Current time in ms. */
     now: number;
@@ -61,6 +63,8 @@ export interface StepInput {
     lang: Lang;
     /** Deadline or mode changed since the last check; an ok that follows is no recovery. */
     settingsChanged: boolean;
+    /** Start of the deadline when no sign of life is known; counts the silence then. */
+    graceStart: number;
 }
 
 const MINUTE_MS = 60_000;
@@ -83,12 +87,14 @@ export function restartPossible(watch: Watch, rt: WatchRuntime, status: Status):
  * @param input watch, runtime, status and time
  */
 export function step(input: StepInput): { rt: WatchRuntime; notes: Note[]; restart: string | null } {
-    const { watch, status, observed, now, lang } = input;
+    const { watch, status, now, lang } = input;
     const before = input.rt;
+    const seen = input.observed ?? before.lastSeen;
     const changed = status !== before.status;
     const rt: WatchRuntime = changed
         ? { ...before, status, since: now, restart: status === 'stale' ? before.restart : emptyRestart() }
         : { ...before };
+    rt.lastSeen = seen;
     const notes: Note[] = [];
 
     let restart: string | null = null;
@@ -119,8 +125,9 @@ export function step(input: StepInput): { rt: WatchRuntime; notes: Note[]; resta
     }
 
     if (changed) {
-        if (status === 'stale' && observed) {
-            const minutes = Math.round((now - lastSign(watch, observed)) / MINUTE_MS);
+        if (status === 'stale') {
+            // Without a known sign the silence counts from the deadline start, a lower bound.
+            const minutes = Math.round((now - (knownSign(watch, seen) ?? input.graceStart)) / MINUTE_MS);
             notes.push({ category: 'stale', ...texts(lang, l => staleText(l, rt.name, watch.id, minutes, restart)) });
         } else if (status === 'ok' && before.status === 'stale' && !input.settingsChanged) {
             notes.push({ category: 'recovered', ...texts(lang, l => recoveredText(l, rt.name, watch.id)) });
@@ -155,5 +162,6 @@ export function restoreRuntime(
         status: status ?? 'ok',
         since: since ?? startTime,
         restart: { attempts, lastRestartAt: attempts > 0 ? startTime : null, gaveUp: false },
+        lastSeen: null,
     };
 }

@@ -55,6 +55,11 @@ describe('messages', () => {
         );
     });
 
+    it('reports missing only as a deleted object, not as a state without a value', () => {
+        expect(missingText('en', 'a.0.s')).to.equal('The watched state a.0.s does not exist.');
+        expect(missingText('de', 'a.0.s')).to.equal('Der überwachte State a.0.s existiert nicht.');
+    });
+
     it('writes the remaining texts in both languages', () => {
         for (const lang of ['de', 'en'] as const) {
             expect(recoveredText(lang, 'W', 'a.0.s')).to.contain('a.0.s');
