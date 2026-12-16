@@ -1,6 +1,7 @@
 import * as utils from '@iobroker/adapter-core';
 
 import { isStatus, statusOf, type Observed } from './lib/evaluate';
+import { healthFindings } from './lib/health';
 import { displayName, invalidText, joinLines, pickLang, restartFailedText, type Lang } from './lib/messages';
 import {
     restartPossible,
@@ -11,7 +12,15 @@ import {
     type Note,
     type WatchRuntime,
 } from './lib/transition';
-import { buildWatchlist, customChanged, customKeys, freshErrors, normalizeNative, type Watch } from './lib/watchlist';
+import {
+    buildWatchlist,
+    customChanged,
+    customKeys,
+    freshErrors,
+    normalizeNative,
+    type Watch,
+    type WatchError,
+} from './lib/watchlist';
 
 declare global {
     // ioBroker declares notification scopes as an interface for adapters to extend.
@@ -48,6 +57,8 @@ class Staleguard extends utils.Adapter {
     private written = new Map<string, string>();
     private instanceRestarts = new Map<string, number>();
     private reportedErrors = new Set<string>();
+    /** Watches rejected at the last reload, for the page "Health" of admin. */
+    private configErrors: WatchError[] = [];
     /** Watches whose own objects were deleted from outside and are recreated on the next reload. */
     private recreate = new Set<string>();
     /** Own custom entries at the last reload; only a change of one reloads the watch list. */
@@ -72,6 +83,7 @@ class Staleguard extends utils.Adapter {
         super({ ...options, name: 'staleguard' });
         this.on('ready', this.onReady.bind(this));
         this.on('objectChange', this.onObjectChange.bind(this));
+        this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
     }
 
@@ -143,6 +155,7 @@ class Staleguard extends utils.Adapter {
         const { watches, errors } = buildWatchlist(entries, this.namespace);
         const { fresh, reported } = freshErrors(errors, this.reportedErrors);
         this.reportedErrors = reported;
+        this.configErrors = errors;
         for (const error of fresh) {
             this.note({ category: 'configError', ...texts(this.lang, l => invalidText(l, error.id, error.problem)) });
         }
@@ -465,6 +478,23 @@ class Staleguard extends utils.Adapter {
             this.recreate.add(watchId);
             this.scheduleReload();
         }
+    }
+
+    /**
+     * Answers `getHealth` of admin (page "Health") from the status of the last check. Other
+     * messages are ignored.
+     *
+     * @param obj the message
+     */
+    private onMessage(obj: ioBroker.Message): void {
+        if (obj?.command !== 'getHealth' || !obj.callback) {
+            return;
+        }
+        const watches = [...this.watches.values()].map(watch => {
+            const rt = this.runtime.get(watch.id);
+            return { id: watch.id, name: rt?.name ?? watch.id, status: rt?.status ?? 'ok', timeoutMs: watch.timeoutMs };
+        });
+        this.sendTo(obj.from, obj.command, healthFindings(watches, this.configErrors), obj.callback);
     }
 
     private onUnload(callback: () => void): void {

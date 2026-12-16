@@ -72,6 +72,22 @@ tests.integration(path.join(__dirname, '..'), {
                 await call(harness.objects.delObject.bind(harness.objects), '0_userdata.0.sgEmpty');
                 await waitFor(get.bind(null, empty), 'missing', 20_000);
 
+                // admin asks for the findings of the page "Health"; supportedMessages.health alone
+                // must switch on the messagebox.
+                const findings = await new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => reject(new Error('No answer to getHealth')), 10_000);
+                    harness.sendTo('staleguard.0', 'getHealth', { lang: 'en' }, answer => {
+                        clearTimeout(timer);
+                        resolve(answer);
+                    });
+                });
+                expect(findings).to.have.length(1);
+                expect(findings[0]).to.include({
+                    check: 'missingState',
+                    severity: 'warning',
+                    subject: '0_userdata.0.sgEmpty',
+                });
+
                 // Someone deletes the channel of a watch: it comes back with its states.
                 const delObject = harness.objects.delObject.bind(harness.objects);
                 await call(delObject, status);
