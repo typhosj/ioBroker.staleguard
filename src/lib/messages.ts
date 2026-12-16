@@ -93,6 +93,33 @@ export function exhaustedText(lang: Lang, name: string, id: string, attempts: nu
 }
 
 /**
+ * State is silent now, for the page "Health" of admin. The deadline in whole minutes, because
+ * `durationText` rounds and would misstate a deadline of 150 min as 3 hours.
+ *
+ * @param lang text language
+ * @param name display name
+ * @param id state id
+ * @param timeoutMin deadline in minutes
+ */
+export function silentText(lang: Lang, name: string, id: string, timeoutMin: number): string {
+    return lang === 'de'
+        ? `Kein Lebenszeichen von '${name}' (${id}) innerhalb der Frist von ${timeoutMin} min.`
+        : `No sign of life from '${name}' (${id}) within its deadline of ${timeoutMin} min.`;
+}
+
+/**
+ * Findings that did not fit into the answer to admin.
+ *
+ * @param lang text language
+ * @param rest number of findings left out
+ */
+export function moreText(lang: Lang, rest: number): string {
+    return lang === 'de'
+        ? `${rest} weitere überwachte States haben ein Problem. Die Benachrichtigungen und das Log von Staleguard nennen alle.`
+        : `${rest} more watched states have a problem. Staleguard's notifications and log name all of them.`;
+}
+
+/**
  * State is alive again.
  *
  * @param lang notification language

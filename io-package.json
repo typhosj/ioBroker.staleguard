@@ -115,7 +115,10 @@
                 "admin": ">=7.6.20"
             }
         ],
-        "supportCustoms": true
+        "supportCustoms": true,
+        "supportedMessages": {
+            "health": true
+        }
     },
     "notifications": [
         {
