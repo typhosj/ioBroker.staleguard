@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "staleguard",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "news": {
+            "0.3.0": {
+                "en": "Silent states, deleted watched objects and invalid watch settings show on the page \"Health\" of admin 8.4.0 and later",
+                "de": "Stille States, gelöschte überwachte Objekte und ungültige Überwachungseinstellungen erscheinen auf der Seite „Gesundheit“ ab Admin 8.4.0",
+                "ru": "Молчащие состояния, удалённые наблюдаемые объекты и неверные настройки наблюдения показываются на странице «Здоровье» в admin 8.4.0 и новее",
+                "pt": "Estados silenciosos, objetos monitorizados excluídos e configurações de monitorização inválidas aparecem na página «Saúde» do admin 8.4.0 e posteriores",
+                "nl": "Stille states, verwijderde bewaakte objecten en ongeldige bewakingsinstellingen verschijnen op de pagina \"Gezondheid\" van admin 8.4.0 en hoger",
+                "fr": "Les états silencieux, les objets surveillés supprimés et les réglages de surveillance invalides apparaissent sur la page « Santé » d'admin 8.4.0 et versions ultérieures",
+                "it": "Stati silenziosi, oggetti monitorati eliminati e impostazioni di monitoraggio non valide compaiono nella pagina \"Salute\" di admin 8.4.0 e successive",
+                "es": "Los estados silenciosos, los objetos vigilados eliminados y los ajustes de vigilancia no válidos aparecen en la página «Salud» de admin 8.4.0 y posteriores",
+                "pl": "Ciche stany, usunięte obserwowane obiekty i nieprawidłowe ustawienia obserwacji pojawiają się na stronie „Zdrowie” w admin 8.4.0 i nowszych",
+                "uk": "Мовчазні стани, видалені об'єкти спостереження та недійсні налаштування спостереження показуються на сторінці «Здоров’я» в admin 8.4.0 і новіших",
+                "zh-cn": "静默状态、已删除的监视对象和无效的监视设置显示在 admin 8.4.0 及更高版本的“健康”页面上"
+            },
             "0.2.0": {
                 "en": "A state without a value, for example an expired one, counts as silent after its deadline; \"missing\" now only means a deleted object\nWatches that showed \"missing\" for an existing object turn silent once after the update and notify; this is intended\nThe restart setting warns that a restart affects the whole instance\nREADME: advice on deadlines for scheduled adapters",
                 "de": "Ein State ohne Wert, z. B. ein abgelaufener, gilt nach seiner Frist als still; „missing“ bedeutet nur noch ein gelöschtes Objekt\nÜberwachungen, die bei vorhandenem Objekt „missing“ zeigten, werden nach dem Update einmal still und melden das; das ist beabsichtigt\nDie Neustart-Einstellung weist darauf hin, dass ein Neustart die ganze Instanz betrifft\nREADME: Hinweise zur Frist bei zeitgesteuerten Adaptern",

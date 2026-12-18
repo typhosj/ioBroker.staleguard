@@ -159,7 +159,7 @@ is disabled, its channel is removed.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.3.0 (2026-12-18)
 * (typhosj) Silent states, deleted watched objects and invalid watch settings show on the page "Health" of admin 8.4.0 and later
 
 ### 0.2.0 (2026-12-07)
