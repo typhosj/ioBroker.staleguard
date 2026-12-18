@@ -99,7 +99,7 @@ German system and in English otherwise.
 
 ### Health page in admin
 
-Admin versions after 8.3.30 have a page "Health" that asks adapters for their problems. Staleguard
+Admin 8.4.0 and later have a page "Health" that asks adapters for their problems. Staleguard
 lists there what is wrong right now: every silent state, every watched object that was deleted and
 every watch with an invalid setting. An entry stays as long as the problem lasts and goes away
 without a further step. Silent states count in the area "Devices", the others in "Configuration";
@@ -160,7 +160,7 @@ is disabled, its channel is removed.
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-* (typhosj) Silent states, deleted watched objects and invalid watch settings show on the page "Health" of admin versions after 8.3.30
+* (typhosj) Silent states, deleted watched objects and invalid watch settings show on the page "Health" of admin 8.4.0 and later
 
 ### 0.2.0 (2026-12-07)
 * (typhosj) A watched state without a value, for example one that expired, now counts as silent after its deadline; "missing" only means the watched object was deleted

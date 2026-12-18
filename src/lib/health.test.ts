@@ -26,7 +26,7 @@ describe('health', () => {
                 en: "No sign of life from 'Name of hm-rpc.0.door' (hm-rpc.0.door) within its deadline of 150 min.",
                 de: "Kein Lebenszeichen von 'Name of hm-rpc.0.door' (hm-rpc.0.door) innerhalb der Frist von 150 min.",
             },
-            link: '#tab-objects/customs/hm-rpc.0.door',
+            link: '#tab-objects/settings/hm-rpc.0.door',
         });
     });
 
@@ -40,13 +40,13 @@ describe('health', () => {
     });
 
     it('reports an invalid setting with the reason and encodes the id in the link', () => {
-        const [finding] = healthFindings([], [{ id: 'a.0.x y#z', problem: { code: 'timeout', value: 0 } }]);
+        const [finding] = healthFindings([], [{ id: 'a.0./x y#z', problem: { code: 'timeout', value: 0 } }]);
         expect(finding.check).to.equal('invalidWatch');
         expect(finding.lens).to.equal('config');
-        expect(finding.subject).to.equal('a.0.x y#z');
+        expect(finding.subject).to.equal('a.0./x y#z');
         expect(finding.message.en).to.contain("'Deadline (min)' must be a whole number from 1 to 10080, but is 0.");
         expect(finding.message.de).to.contain('„Frist (min)“');
-        expect(finding.link).to.equal('#tab-objects/customs/a.0.x%20y%23z');
+        expect(finding.link).to.equal('#tab-objects/settings/a.0.%2Fx%20y%23z');
     });
 
     it('never answers with severity error, so admin raises no second notification', () => {

@@ -56,12 +56,13 @@ function both(message: (lang: Lang) => string): Record<Lang, string> {
 }
 
 /**
- * The custom settings of a state in the object browser of admin.
+ * The custom settings of a state in the object browser of admin: its route `settings` opens that
+ * dialog. admin decodes every segment of the route, so an id with `/` or `#` stays whole.
  *
  * @param id state id
  */
 function customsLink(id: string): string {
-    return `#tab-objects/customs/${encodeURIComponent(id)}`;
+    return `#tab-objects/settings/${encodeURIComponent(id)}`;
 }
 
 /**
